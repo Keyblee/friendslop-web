@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+    <title>Friendslop</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #16121e;
+                   font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #fff6e5; }
+      #unity-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #16121e; outline: none; }
+      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+                 background: radial-gradient(circle at 50% 40%, #2a2238 0%, #16121e 70%); }
+      #title { font-size: 72px; font-weight: 800; color: #ffc83d; letter-spacing: 6px; text-shadow: 0 4px 0 #3a2600; }
+      #subtitle { font-size: 18px; color: #bfb3a3; margin-top: -10px; }
+      #bar { width: 340px; height: 10px; background: rgba(255,255,255,.1); border-radius: 5px; overflow: hidden; }
+      #fill { width: 0; height: 100%; background: #ffc83d; transition: width .2s; }
+      #status { font-size: 14px; color: #bfb3a3; }
+      #tips { position: absolute; bottom: 24px; width: 100%; text-align: center; font-size: 14px; color: rgba(255,246,229,.5); }
+      #banner { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: 80%; z-index: 10; }
+      #banner div { padding: 10px 16px; border-radius: 8px; margin-bottom: 6px; background: #3a3050; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading">
+      <div id="title">FRIENDSLOP</div>
+      <div id="subtitle">co-op physics chaos</div>
+      <div id="bar"><div id="fill"></div></div>
+      <div id="status">Loading...</div>
+      <div id="tips">Best with a mouse and keyboard · WASD move · Mouse look · E grab · Hold left click to throw · Esc menu</div>
+    </div>
+    <div id="banner"></div>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var loading = document.querySelector("#loading");
+
+      function unityShowBanner(msg, type) {
+        var banner = document.querySelector("#banner");
+        var div = document.createElement('div');
+        div.textContent = msg;
+        if (type == 'error') div.style.background = '#a0323c';
+        else if (type == 'warning') div.style.background = '#7a5a10';
+        banner.appendChild(div);
+        if (type != 'error') setTimeout(function () { banner.removeChild(div); }, 6000);
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/WebGL.loader.js";
+      var config = {
+        arguments: [],
+        dataUrl: buildUrl + "/WebGL.data.unityweb",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+        codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Friendslop",
+        productVersion: "0.1.0",
+        showBanner: unityShowBanner,
+        // Big monitors: cap the render resolution to keep the frame rate up.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      };
+
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        unityShowBanner('This game is made for mouse and keyboard. Mobile is not supported yet.', 'warning');
+        config.devicePixelRatio = 1;
+      }
+
+      canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      canvas.addEventListener('mousedown', function () { canvas.focus(); });
+
+      var script = document.createElement("script");
+      script.src = loaderUrl;
+      script.onload = () => {
+        createUnityInstance(canvas, config, (progress) => {
+          document.querySelector("#fill").style.width = (100 * progress) + "%";
+          document.querySelector("#status").textContent = progress < 0.9 ? "Downloading... " + Math.round(100 * progress) + "%" : "Starting...";
+        }).then((unityInstance) => {
+          loading.style.display = "none";
+          window.unityInstance = unityInstance;
+          canvas.focus();
+        }).catch((message) => {
+          document.querySelector("#status").textContent = "Could not start: " + message;
+        });
+      };
+      script.onerror = () => { document.querySelector("#status").textContent = "Could not load the game files."; };
+      document.body.appendChild(script);
+    </script>
+  </body>
+</html>

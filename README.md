@@ -1,0 +1,9 @@
+# Friendslop — web build
+
+Co-op physics chaos for 1–4 friends, playable in the browser.
+
+**Play:** open the GitHub Pages link of this repository, press *Host game*, then *Esc → Copy link* and send it to your friends.
+
+Controls: WASD move · Shift sprint · Space jump · E grab/drop/use · hold left click to charge a throw · Esc menu.
+
+Built with Unity 6 + Netcode for GameObjects, Unity Relay over secure WebSockets.
