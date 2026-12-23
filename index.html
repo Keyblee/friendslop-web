@@ -28,10 +28,41 @@
       <div id="subtitle">co-op physics chaos</div>
       <div id="bar"><div id="fill"></div></div>
       <div id="status">Loading...</div>
-      <div id="tips">Best with a mouse and keyboard · WASD move · Mouse look · E grab · Hold left click to throw · Esc menu</div>
+      <div id="tips">Best with a mouse and keyboard · WASD move · Mouse look · E grab · Hold left click to throw · V camera · B movement · Esc menu</div>
     </div>
     <div id="banner"></div>
     <script>
+      // Browsers stop animation frames in hidden tabs, which would freeze the game for everybody when the host
+      // switches tabs. While hidden, a worker (not throttled) keeps the game running at 30 updates per second.
+      (function () {
+        var nativeRaf = window.requestAnimationFrame.bind(window);
+        var nativeCancel = window.cancelAnimationFrame.bind(window);
+        var pending = new Map(), nextId = 1, nativeId = 0;
+        function flush() {
+          nativeId = 0;
+          var callbacks = Array.from(pending.values());
+          pending.clear();
+          var now = performance.now();
+          callbacks.forEach(function (cb) { cb(now); });
+        }
+        try {
+          var code = "setInterval(function () { postMessage(0); }, 33);";
+          var worker = new Worker(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+          worker.onmessage = function () {
+            if (!document.hidden || pending.size === 0) return;
+            if (nativeId) nativeCancel(nativeId);
+            flush();
+          };
+        } catch (e) { return; } // no workers: keep the browser's behaviour
+        window.requestAnimationFrame = function (cb) {
+          var id = nextId++;
+          pending.set(id, cb);
+          if (!nativeId) nativeId = nativeRaf(flush);
+          return id;
+        };
+        window.cancelAnimationFrame = function (id) { pending.delete(id); };
+      })();
+
       var canvas = document.querySelector("#unity-canvas");
       var loading = document.querySelector("#loading");
 
